@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="theme-color" content="#14161c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Escribe sin groserías</title>
+<link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+
+<!-- BARRA DE OPCIONES (siempre visible): volver, salir, pantalla completa y volumen -->
+<nav id="controles" class="controles" aria-label="Opciones">
+  <button id="btnVolver" class="mini" type="button" hidden>←<span class="txt"> Volver</span></button>
+  <button id="btnSalir" class="mini" type="button">✕<span class="txt"> Salir</span></button>
+  <span class="espacio"></span>
+  <button id="btnPantalla" class="mini" type="button"></button>
+  <button id="btnVolumen" class="mini" type="button" aria-expanded="false" aria-controls="panelVolumen">🔊<span class="txt"> Volumen</span></button>
+  <div id="panelVolumen" class="panel-volumen" hidden>
+    <button id="btnMusica" class="mini" type="button"></button>
+    <label>Música <input id="volMusica" type="range" min="0" max="100" step="1"></label>
+    <button id="btnEfectos" class="mini" type="button"></button>
+    <label>Sonidos <input id="volEfectos" type="range" min="0" max="100" step="1"></label>
+  </div>
+</nav>
+
+<!-- PANTALLA 1: nombre -->
+<section id="s1" class="pantalla claro">
+  <div class="letras-flotantes" aria-hidden="true"></div>
+  <div class="caja">
+    <img class="gato-inicio" src="assets/imagenes/gato_civil.png" alt="" onerror="this.hidden=true">
+    <h1>Escribe una frase</h1>
+    <p class="sub">Ayúdame a probar una base de datos, por favor sin malas palabras</p>
+    <p class="sub">Puedes dejar una frase que verán todas las personas que entren a la página.</p>
+    <label for="nombre">Escribe tu nombre</label>
+    <input id="nombre" maxlength="20" autocomplete="off" placeholder="Tu nombre">
+    <small id="avisoNombre" class="aviso" aria-live="polite"></small>
+    <button id="iniciar" hidden>Iniciar</button>
+  </div>
+</section>
+
+<!-- PANTALLA 2: juego -->
+<section id="s2" class="pantalla oscura" hidden>
+  <header class="top">
+    <div id="pj" class="pj explicando">
+      <img id="gatoImg" alt="Gatito">
+      <!-- gato dibujado con CSS: solo se ve si faltan las imágenes -->
+      <div class="css-gato" aria-hidden="true"><div class="gorra"></div><div class="ojos"><i></i><i></i></div><div class="boca"></div></div>
+    </div>
+    <div class="globo">
+      <p id="globo" aria-live="polite"></p>
+    </div>
+  </header>
+
+  <main class="libreta">
+    <div class="barra">
+      <span id="cajaReloj">⏱ <b id="reloj">3:00</b></span>
+      <span id="cajaAtrapadas">🐾 Atrapadas: <b id="atrapadas">0</b></span>
+      <span>✍ <b id="jugador"></b></span>
+    </div>
+    <textarea id="texto" disabled placeholder="Aquí escribirás tu mensaje..." spellcheck="false" autocomplete="off"></textarea>
+    <div class="acciones">
+      <span id="aviso" aria-live="polite"></span>
+      <small id="letras" class="letras"></small>
+      <button id="publicar" disabled>Guardar</button>
+      <button id="again" hidden>Jugar de nuevo</button>
+    </div>
+  </main>
+
+  <section class="muro"><h2>Muro</h2><div id="muro"></div></section>
+</section>
+
+<!-- VENTANA FLOTANTE DE NOIR: salta al frente con la primera grosería -->
+<div id="modalNoir" class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitulo" hidden>
+  <div class="modal-caja">
+    <img src="assets/imagenes/gato_normal.png" alt="Noir" onerror="this.hidden=true">
+    <h2 id="modalTitulo">🐾 Noir</h2>
+    <p id="modalTexto"></p>
+    <p class="modal-aviso">⚠ Si te retiras, se publicará en el muro una nota con tu nombre: "no pudo hacerlo".</p>
+    <div class="modal-botones">
+      <button id="comenzar" type="button">¡Comenzar!</button>
+      <button id="retirarse" type="button" class="secundario">Retirarme</button>
+    </div>
+  </div>
+</div>
+
+<!-- recuadro de dos toques -->
+<div id="cajaClave" class="modal" role="dialog" aria-modal="true" aria-label="🔒" hidden>
+  <form id="formClave" class="modal-caja clave-caja" autocomplete="off">
+    <div class="candado" aria-hidden="true">🔒</div>
+    <input id="clave" type="password" autocomplete="new-password" placeholder="••••••" aria-label="🔒">
+    <div class="modal-botones">
+      <button type="submit">Aceptar</button>
+      <button id="cancelarClave" type="button" class="secundario">Cancelar</button>
+    </div>
+  </form>
+</div>
+
+<!-- aviso de nuevo comentario (4 segundos) -->
+<div id="toastNuevo" class="toast" role="status" aria-live="polite" hidden>🔔 Nuevo comentario</div>
+
+<!-- PANTALLA 3: salir -->
+<section id="s3" class="pantalla claro" hidden>
+  <div class="caja">
+    <img class="gato-inicio" src="assets/imagenes/gato_civil.png" alt="" onerror="this.hidden=true">
+    <h1>¡Gracias por pasar!</h1>
+    <p class="sub">Ya puedes cerrar esta pestaña.</p>
+    <button id="btnRegresar" type="button">Volver al inicio</button>
+  </div>
+</section>
+
+<script src="palabras.js"></script>
+<script src="detector.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="juego.js"></script>
+</body>
+</html>

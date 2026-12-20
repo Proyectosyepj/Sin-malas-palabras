@@ -1,0 +1,157 @@
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+:root{--azul:#2f7de1;--rojo:#c0261b;--fondo:#14161c;--panel:#1f222b}
+body{margin:0;font-family:"Segoe UI",Arial,sans-serif}
+.pantalla{min-height:100vh;min-height:100dvh}
+button{padding:12px 18px;font-size:1rem;border:0;border-radius:8px;background:var(--azul);color:#fff;cursor:pointer;transition:transform .1s,filter .2s}
+button:hover:not(:disabled){filter:brightness(1.1)}
+button:active:not(:disabled){transform:scale(.97)}
+button:disabled{background:#889;cursor:not-allowed;opacity:.6}
+input{padding:12px;font-size:1.1rem;border:2px solid #ccd;border-radius:8px;outline:0}
+input:focus{border-color:var(--azul)}
+input.mal{border-color:var(--rojo);color:var(--rojo)}
+.aviso{color:var(--rojo);min-height:1em}
+
+/* ---------- Pantalla 1 ---------- */
+.claro{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:24px;padding:24px 16px 40px;background:#fff;position:relative;overflow:hidden}
+.letras-flotantes{position:absolute;inset:0;pointer-events:none}
+.letras-flotantes span{position:absolute;font-weight:700;opacity:.22;animation:flotaLetra ease-in-out infinite alternate}
+.caja{margin-top:3vh;position:relative;z-index:1;background:#fff;padding:32px;border-radius:16px;box-shadow:0 10px 30px #0002;display:flex;flex-direction:column;gap:12px;width:min(380px,92vw);text-align:center}
+.caja h1{margin:0;font-size:1.6rem}
+.sub{margin:0 0 6px;color:#667}
+.gato-inicio{width:140px;height:140px;object-fit:contain;margin:0 auto;animation:flota 3s ease-in-out infinite}
+
+/* ---------- Pantalla 2 ---------- */
+.oscura{background:var(--fondo);color:#eee;padding:16px;display:flex;flex-direction:column;align-items:center;gap:16px}
+.mini{padding:8px 12px;font-size:.85rem;background:#2a2e3a;min-height:38px}
+
+/* ---------- Barra de opciones (volver, salir, pantalla completa, volumen) ---------- */
+.controles{position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px calc(10px + env(safe-area-inset-right)) 8px calc(10px + env(safe-area-inset-left));padding-top:calc(8px + env(safe-area-inset-top));background:#14161ce6;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.controles .espacio{flex:1}
+.panel-volumen{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;color:#eee;font-size:.9rem;padding-top:4px}
+.panel-volumen label{display:flex;align-items:center;gap:8px}
+.panel-volumen input{padding:0;border:0;width:min(150px,38vw);accent-color:var(--azul)}
+.top{display:flex;align-items:center;gap:16px;width:min(760px,95vw)}
+.globo{position:relative;background:#fff;color:#222;padding:14px 18px;border-radius:16px;flex:1;display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+.globo::before{content:"";position:absolute;left:-14px;top:40px;border:8px solid transparent;border-right:14px solid #fff;border-left:0}
+.globo p{margin:0;white-space:pre-line;line-height:1.4}
+
+/* ---------- Personaje: imagen PNG (assets/imagenes) ---------- */
+.pj{position:relative;width:150px;height:150px;flex:none;display:grid;place-items:center}
+.pj img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 6px 10px #0008)}
+.pj .css-gato{display:none}
+.pj.rebote img{animation:rebote .35s ease}
+.pj.enojado img,.pj.furioso img{animation:tiembla .25s 4}
+.pj.furioso img{filter:drop-shadow(0 0 14px #ff3b3b)}
+.pj.sonrojado img{filter:drop-shadow(0 0 12px #ff7eb6)}
+.pj.preocupado img{filter:drop-shadow(0 0 12px #7ec8ff)}
+.pj.nervioso img{animation:tiembla .4s infinite}
+.pj.celebrando img,.pj.feliz img{animation:salta .6s ease 2}
+
+/* ---------- Gato de respaldo dibujado con CSS (si no hay imágenes) ---------- */
+.pj.sin-img img{display:none}
+.pj.sin-img .css-gato{display:block;position:relative;width:96px;height:84px;background:#9aa3b2;border-radius:48% 48% 42% 42%;margin-top:26px}
+.css-gato::before,.css-gato::after{content:"";position:absolute;top:-14px;border-left:16px solid transparent;border-right:16px solid transparent;border-bottom:28px solid #9aa3b2}
+.css-gato::before{left:4px;transform:rotate(-14deg)}.css-gato::after{right:4px;transform:rotate(14deg)}
+.gorra{position:absolute;top:-20px;left:50%;transform:translateX(-50%);width:62px;height:18px;background:#6b4a2b;border-radius:30px 30px 4px 4px;z-index:2}
+.gorra::after{content:"";position:absolute;right:-12px;bottom:0;width:22px;height:5px;background:#4d3320;border-radius:3px}
+.ojos{display:flex;justify-content:space-around;padding:28px 20px 0}
+.ojos i{width:15px;height:15px;background:radial-gradient(ellipse 2px 7px,#111 0 90%,transparent 100%) #cfe86a;border-radius:50%}
+.boca{position:relative;width:26px;height:10px;margin:12px auto 0;border-bottom:3px solid #222;border-radius:0 0 26px 26px}
+.boca::before{content:"";position:absolute;left:50%;top:-9px;width:10px;height:7px;background:#f19ab0;border-radius:50%;transform:translateX(-50%)}
+.pj.sin-img:is(.enojado,.furioso) .css-gato{background:#c98a8a;animation:tiembla .25s 4}
+.pj.sin-img:is(.enojado,.furioso) .css-gato::before,.pj.sin-img:is(.enojado,.furioso) .css-gato::after{border-bottom-color:#c98a8a}
+.pj.sin-img:is(.enojado,.furioso,.triste,.preocupado) .boca{border-bottom:0;border-top:3px solid #222;border-radius:26px 26px 0 0;margin-top:18px}
+.pj.sin-img:is(.enojado,.furioso) .ojos i{height:8px;border-radius:2px}
+.pj.sin-img:is(.feliz,.celebrando) .boca{width:34px;height:16px}
+.pj.sin-img.sonrojado .css-gato{background:#d9a3b8}
+
+/* ---------- Libreta ---------- */
+.libreta{position:relative;width:min(760px,95vw);background:#fdfbf3;color:#222;border-radius:6px 12px 12px 6px;padding:14px 16px 14px 70px;box-shadow:0 12px 40px #000a}
+.libreta::before{content:"";position:absolute;left:12px;top:0;bottom:0;width:28px;background:radial-gradient(circle at 50% 50%,var(--fondo) 0 7px,transparent 8px) 0 0/28px 36px repeat-y}
+.libreta::after{content:"";position:absolute;left:56px;top:0;bottom:0;width:2px;background:#e8a0a0}
+.barra{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-weight:600;padding-bottom:8px}
+#reloj.rojo{color:#d33;animation:late 1s infinite}
+textarea{width:100%;height:300px;resize:none;border:0;outline:0;background:repeating-linear-gradient(transparent 0 31px,#bcd3e8 31px 32px) local;font:1.15rem/32px "Segoe Print","Comic Sans MS",cursive;color:#223}
+textarea.mal{color:var(--rojo);text-decoration:underline wavy var(--rojo)}
+textarea.bloqueada{animation:tiembla .2s 2}
+.acciones{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:8px;flex-wrap:wrap}
+#aviso{color:var(--rojo);font-size:.9rem;flex:1;min-width:180px}
+.letras{color:#889}
+
+/* ---------- Muro ---------- */
+.muro{width:min(760px,95vw)}
+.muro h2{margin:0 0 8px}
+.item{background:var(--panel);border-radius:8px;padding:10px 14px;margin-bottom:8px;white-space:pre-wrap;word-break:break-word;animation:entra .3s ease}
+.item.perdio{border-left:4px solid #ff4b4b}
+.fallo{color:#ff4b4b;font-weight:700}
+.item small{display:block;color:#9aa;margin-top:4px;font-weight:400}
+.vacio{color:#889}
+
+/* ---------- Ventana flotante de Noir ---------- */
+.modal{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;padding:16px;background:#000c;animation:entra .25s ease}
+.modal-caja{background:#fff;color:#222;border-radius:16px;padding:20px;width:min(520px,100%);max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow-y:auto;display:flex;flex-direction:column;gap:10px;box-shadow:0 20px 60px #000c;text-align:center}
+.modal-caja img{width:110px;height:110px;object-fit:contain;margin:0 auto;filter:drop-shadow(0 6px 10px #0006)}
+.modal-caja h2{margin:0}
+#modalTexto{margin:0;white-space:pre-line;text-align:left;line-height:1.4}
+.modal-aviso{margin:0;color:var(--rojo);font-weight:600;font-size:.95rem}
+.modal-botones{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+button.secundario{background:#667}
+
+/* ---------- Reacciones y muro ---------- */
+.item{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+.item:focus-visible{outline:2px solid var(--azul)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chips span{background:#2a2e3a;border-radius:999px;padding:2px 9px;font-size:.85rem}
+.chips span.mia{background:#1d4f91}
+.reacciones{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.reacciones button{background:#2a2e3a;padding:6px 10px;font-size:1.3rem;line-height:1;border-radius:999px;min-height:42px;min-width:46px}
+.reacciones button.elegida{background:var(--azul)}
+.gracias{text-align:center;color:#9aa;margin:14px 0 4px;font-weight:600}
+
+/* ---------- Recuadro de dos toques ---------- */
+.clave-caja{width:min(320px,100%)}
+.clave-caja .candado{font-size:2rem}
+.clave-caja input{width:100%;text-align:center}
+.tiembla{animation:tiembla .25s 2}
+
+/* ---------- Aviso "Nuevo comentario" ---------- */
+.toast{position:fixed;left:50%;top:calc(var(--arriba,0px) + var(--alto-nav,54px) + 10px);transform:translateX(-50%);z-index:50;background:var(--azul);color:#fff;padding:12px 20px;border-radius:999px;font-weight:700;box-shadow:0 10px 30px #0006;pointer-events:none;white-space:nowrap}
+.entra-toast{animation:entraToast .3s ease}
+@keyframes entraToast{from{opacity:0;transform:translate(-50%,-10px)}}
+
+/* ---------- Animaciones ---------- */
+@keyframes tiembla{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+@keyframes rebote{0%{transform:scale(.9)}60%{transform:scale(1.06)}100%{transform:scale(1)}}
+@keyframes salta{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+@keyframes flota{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@keyframes late{50%{opacity:.4}}
+@keyframes entra{from{opacity:0;transform:translateY(-6px)}}
+@keyframes flotaLetra{from{transform:translate(0,0) rotate(-12deg)}to{transform:translate(18px,-40px) rotate(14deg)}}
+
+@media (max-width:560px){
+  .top{flex-direction:column}
+  .globo::before{display:none}
+  .pj{width:120px;height:120px}
+  .libreta{padding-left:48px}
+  .libreta::before{left:4px}.libreta::after{left:38px}
+  textarea{height:240px}
+  .controles .txt{display:none}
+}
+/* celular con el teclado abierto: instrucciones arriba, libreta abajo, todo a la vista */
+@media (max-width:760px){
+  body.escribiendo{overflow:hidden}
+  body.escribiendo .controles{position:fixed;left:0;right:0;top:var(--arriba,0px)}
+  body.escribiendo .panel-volumen{display:none}
+  body.escribiendo #s2{position:fixed;left:0;right:0;top:calc(var(--arriba,0px) + var(--alto-nav,54px));height:calc(var(--alto,100dvh) - var(--alto-nav,54px));min-height:0;padding:8px;gap:8px;overflow:hidden}
+  body.escribiendo .muro{display:none}
+  body.escribiendo .top{flex-direction:row;align-items:flex-start;gap:8px;flex:0 1 auto;min-height:0;max-height:42%}
+  body.escribiendo .pj{width:56px;height:56px}
+  body.escribiendo .pj.sin-img .css-gato{transform:scale(.55);margin-top:8px}
+  body.escribiendo .globo{max-height:100%;overflow-y:auto;padding:10px 12px;font-size:.92rem}
+  body.escribiendo .globo::before{display:none}
+  body.escribiendo .libreta{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;padding:8px 10px 8px 48px}
+  body.escribiendo .barra{padding-bottom:4px;font-size:.85rem}
+  body.escribiendo textarea{flex:1;height:auto;min-height:64px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
