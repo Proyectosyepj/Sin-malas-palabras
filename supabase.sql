@@ -1,0 +1,190 @@
+-- =====================================================================
+--  BASE DE DATOS para "Escribe una frase" (Supabase)
+--  Cópialo completo en Supabase > SQL Editor > New query > Run.
+--  Se puede volver a ejecutar sin romper nada.
+--
+--  Guarda SOLO: nombre de quien escribe y su comentario
+--  (más la fecha, si ganó o perdió, cuántas groserías le atraparon y las reacciones).
+--
+--  Seguridad: la tabla NO se puede leer ni modificar directo con la llave pública.
+--  La página solo usa las funciones de abajo:
+--    ver_muro          -> lee el muro (oculta el nombre de las notas limpias)
+--    publicar_nota     -> sube una nota limpia
+--    anotar_fallo      -> sube "X no pudo hacerlo"
+--    reaccionar        -> suma o quita una reacción
+--    borrar_comentario -> borra un comentario SOLO con la clave correcta
+--                         (la clave no está escrita en ningún lado, solo su huella cifrada)
+-- =====================================================================
+
+create extension if not exists pgcrypto with schema extensions;
+
+create table if not exists public.comentarios (
+  id         bigint generated always as identity primary key,
+  nombre     text        not null check (char_length(nombre) between 1 and 20),
+  texto      text                 check (texto is null or char_length(texto) between 1 and 600),
+  ok         boolean     not null,                        -- true = nota publicada · false = "no pudo hacerlo"
+  atrapadas  int         not null default 0 check (atrapadas between 0 and 999),
+  reacciones jsonb       not null default '{}'::jsonb,    -- {"divierte": 3, "encanta": 1, ...}
+  creado     timestamptz not null default now(),
+  constraint nota_o_fallo check ((ok and texto is not null) or (not ok and texto is null))
+);
+
+create index if not exists comentarios_creado_idx on public.comentarios (creado desc);
+
+-- Reto pendiente: si la persona cierra la pestaña, a los 3 minutos sale "no pudo hacerlo"
+alter table public.comentarios add column if not exists token text;
+alter table public.comentarios add column if not exists vence timestamptz;
+create index if not exists comentarios_token_idx on public.comentarios (token) where token is not null;
+
+-- Nadie entra directo a la tabla: solo a través de las funciones.
+alter table public.comentarios enable row level security;
+revoke all on public.comentarios from anon, authenticated;
+
+-- ---------- LEER EL MURO ----------
+create or replace function public.ver_muro(limite int default 50)
+returns table (id bigint, nombre text, texto text, ok boolean, atrapadas int, reacciones jsonb, creado timestamptz)
+language sql stable security definer set search_path = ''
+as $$
+  select c.id,
+         case when c.ok then null else c.nombre end,   -- nota limpia: el nombre NO sale
+         c.texto, c.ok, c.atrapadas, c.reacciones, c.creado
+  from public.comentarios c
+  where c.vence is null or c.vence < now()           -- los retos pendientes no se ven hasta que vencen
+  order by c.creado desc
+  limit least(greatest(coalesce(limite, 50), 1), 200);
+$$;
+
+-- ---------- SUBIR UNA NOTA LIMPIA ----------
+create or replace function public.publicar_nota(p_nombre text, p_texto text, p_atrapadas int default 0)
+returns bigint
+language plpgsql security definer set search_path = ''
+as $$
+declare nuevo bigint;
+begin
+  -- freno contra spam: máximo 100 notas por minuto en toda la página
+  -- (alcanza para que 20 o más personas terminen el reto al mismo tiempo)
+  if (select count(*) from public.comentarios where creado > now() - interval '1 minute') >= 100 then
+    raise exception 'Demasiadas notas seguidas, espera un momento';
+  end if;
+  insert into public.comentarios (nombre, texto, ok, atrapadas)
+  values (left(trim(p_nombre), 20), left(trim(p_texto), 600), true, greatest(coalesce(p_atrapadas, 0), 0))
+  returning id into nuevo;
+  return nuevo;
+end;
+$$;
+
+-- ---------- ANOTAR "X no pudo hacerlo" ----------
+create or replace function public.anotar_fallo(p_nombre text, p_atrapadas int default 0)
+returns bigint
+language plpgsql security definer set search_path = ''
+as $$
+declare nuevo bigint;
+begin
+  -- mismo freno: máximo 100 notas por minuto en toda la página
+  if (select count(*) from public.comentarios where creado > now() - interval '1 minute') >= 100 then
+    raise exception 'Demasiadas notas seguidas, espera un momento';
+  end if;
+  insert into public.comentarios (nombre, texto, ok, atrapadas)
+  values (left(trim(p_nombre), 20), null, false, greatest(coalesce(p_atrapadas, 0), 0))
+  returning id into nuevo;
+  return nuevo;
+end;
+$$;
+
+-- ---------- REACCIONAR (+1 o -1) ----------
+create or replace function public.reaccionar(p_id bigint, p_emoji text, p_cambio int default 1)
+returns jsonb
+language plpgsql security definer set search_path = ''
+as $$
+declare r jsonb;
+begin
+  if p_emoji not in ('divierte', 'encanta', 'like', 'asombra', 'triste', 'fuego') then
+    raise exception 'Reacción no válida';
+  end if;
+  update public.comentarios
+     set reacciones = jsonb_set(reacciones, array[p_emoji],
+           to_jsonb(greatest(coalesce((reacciones ->> p_emoji)::int, 0) + case when p_cambio < 0 then -1 else 1 end, 0)))
+   where id = p_id
+  returning reacciones into r;
+  return r;
+end;
+$$;
+
+-- ---------- BORRAR (solo con la clave) ----------
+create or replace function public.borrar_comentario(p_id bigint, p_clave text)
+returns boolean
+language plpgsql security definer set search_path = ''
+as $$
+declare huella constant text := '$2a$10$.3FN5xKPcq/OmacvgqRJ0.OYPQL8knkSvz8zjGiFxwy2UQdkv1sea';
+begin
+  if p_clave is null or extensions.crypt(p_clave, huella) <> huella then
+    return false;
+  end if;
+  delete from public.comentarios where id = p_id;
+  return found;
+end;
+$$;
+
+-- ---------- RETO PENDIENTE (se abre al mostrar las instrucciones de Noir) ----------
+create or replace function public.iniciar_reto(p_nombre text, p_token text)
+returns void
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  if p_token is null or char_length(p_token) < 16 then
+    raise exception 'Token no válido';
+  end if;
+  if (select count(*) from public.comentarios where creado > now() - interval '1 minute') >= 100 then
+    raise exception 'Demasiadas notas seguidas, espera un momento';
+  end if;
+  insert into public.comentarios (nombre, texto, ok, atrapadas, token, vence)
+  values (left(trim(p_nombre), 20), null, false, 0, p_token, now() + interval '3 minutes');
+end;
+$$;
+
+-- al presionar "¡Comenzar!": le da el tiempo del reloj (3 min + 20 s de margen)
+create or replace function public.renovar_reto(p_token text)
+returns void
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  update public.comentarios
+     set vence = now() + interval '3 minutes 20 seconds'
+   where token = p_token and vence > now();
+end;
+$$;
+
+-- publicó (p_fallo = false): se borra el pendiente · perdió o se retiró (true): queda como "no pudo"
+create or replace function public.cerrar_reto(p_token text, p_fallo boolean, p_atrapadas int default 0)
+returns void
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  if p_fallo then
+    update public.comentarios
+       set vence = null, token = null, creado = now(),
+           atrapadas = least(greatest(coalesce(p_atrapadas, 0), 0), 999)
+     where token = p_token;
+  else
+    delete from public.comentarios where token = p_token;
+  end if;
+end;
+$$;
+
+-- Permisos: la página (llave pública) solo puede usar estas funciones.
+revoke all on function public.ver_muro(int)                         from public;
+revoke all on function public.publicar_nota(text, text, int)        from public;
+revoke all on function public.anotar_fallo(text, int)               from public;
+revoke all on function public.reaccionar(bigint, text, int)         from public;
+revoke all on function public.borrar_comentario(bigint, text)       from public;
+grant execute on function public.ver_muro(int)                      to anon, authenticated;
+grant execute on function public.publicar_nota(text, text, int)     to anon, authenticated;
+grant execute on function public.anotar_fallo(text, int)            to anon, authenticated;
+grant execute on function public.reaccionar(bigint, text, int)      to anon, authenticated;
+grant execute on function public.borrar_comentario(bigint, text)    to anon, authenticated;
+revoke all on function public.iniciar_reto(text, text)              from public;
+revoke all on function public.renovar_reto(text)                    from public;
+revoke all on function public.cerrar_reto(text, boolean, int)       from public;
+grant execute on function public.iniciar_reto(text, text)           to anon, authenticated;
+grant execute on function public.renovar_reto(text)                 to anon, authenticated;
+grant execute on function public.cerrar_reto(text, boolean, int)    to anon, authenticated;
